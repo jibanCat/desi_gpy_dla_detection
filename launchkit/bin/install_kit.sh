@@ -4,7 +4,7 @@
 #
 #   bash launchkit/bin/install_kit.sh <full 40-hex commit K>      # from the HOME worktree, login node
 #
-# Refuses unless K is a full commit whose parent is the science SHA (G2), whose diff against it
+# Refuses unless K is a full commit that descends from the science SHA and whose diff against it
 # touches launchkit/ only (G2), and whose wrapper blob is the pinned one (G3). Writes nothing
 # but the new kit folder. Never re-installs over an existing folder; never edits one in place.
 set -euo pipefail
@@ -16,7 +16,7 @@ GIT=(git -C "$KIT_ROOT")
 
 [[ "$K" =~ ^[0-9a-f]{40}$ ]] || kit_die "give the full 40-hex commit"
 [ "$("${GIT[@]}" rev-parse --verify "$K^{commit}")" = "$K" ] || kit_die "$K is not a commit"
-[ "$("${GIT[@]}" rev-parse "$K^")" = "$SCIENCE_SHA" ] || kit_die "parent of $K is not $SCIENCE_SHA (G2)"
+"${GIT[@]}" merge-base --is-ancestor "$SCIENCE_SHA" "$K" || kit_die "$K does not descend from $SCIENCE_SHA (G2)"
 OUTSIDE="$("${GIT[@]}" diff --name-only "$SCIENCE_SHA" "$K" | grep -v '^launchkit/' || true)"
 [ -z "$OUTSIDE" ] || kit_die "K changes files outside launchkit/: $OUTSIDE"
 [ "$("${GIT[@]}" rev-parse "$K:launchkit/slurm/submit_desi_mock_nersc.hardened.sh")" = "$WRAPPER_GIT_BLOB" ] \
@@ -26,7 +26,12 @@ DEST="$CAMPAIGN_CFS_ROOT/launchkits/kit-${K:0:12}"
 kit_guard install "$DEST" || kit_die "install path refused by the write guard"
 kit_guard_fresh "$DEST" || kit_die "$DEST exists; a kit folder is installed once"
 ( umask 0027; mkdir -p "$DEST" )
-"${GIT[@]}" archive --format=tar "$K" launchkit | tar -x -C "$DEST" --strip-components=1
+# Archive from the repo top: run from a subdirectory, git archive restricts to that subdirectory.
+TOP="$("${GIT[@]}" rev-parse --show-toplevel)"
+git -C "$TOP" archive --format=tar "$K:launchkit" | tar -x -C "$DEST"
+[ "$(git -C "$TOP" ls-tree -r --name-only "$K:launchkit" | LC_ALL=C sort)" \
+  = "$(cd "$DEST" && find . ! -type d -printf '%P\n' | LC_ALL=C sort)" ] \
+    || kit_die "extracted files differ from $K:launchkit; $DEST is incomplete, do not use it"
 echo "$K" > "$DEST/KIT_COMMIT"
 ( cd "$DEST" && find . -type f ! -name INSTALL_MANIFEST.sha256 -printf '%P\n' | LC_ALL=C sort \
       | xargs -d '\n' sha256sum > INSTALL_MANIFEST.sha256 )

@@ -69,7 +69,7 @@ flowchart TD
 | science commit | `891db990dfc5a1a80f1e9581ac8fa884cb3225a8` | frozen; never modified |
 | `finder/2lpt-v1` | `891db99` | created at CP2 (annotated) |
 | `release/finder-2lpt-v1` | branch from `891db99` | created at CP2 |
-| kit commit K | launchkit-only child of `891db99` | the commit that contains this file; its SHA is on the live board |
+| kit commit K | descends from `891db99`; diff against it touches `launchkit/` only | the commit that contains this file; its SHA is on the live board |
 | kit install | `launchkits/kit-<sha12>/` + install checksum | CP2; path and checksum on the live board |
 | `finder/2lpt-v1-kit.1` | K, after Gate-A PASS | **not created** (CP3, only if named) |
 | wrapper provenance | blob `ab621f3b`, introduced by `d5df0ee` | provenance only, not a code state |

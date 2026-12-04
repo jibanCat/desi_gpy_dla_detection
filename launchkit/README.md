@@ -14,7 +14,7 @@ passes: *"collaborator portability not yet demonstrated"*.
 | What | Identity |
 |---|---|
 | Science | `891db99` = tag `finder/2lpt-v1` (created at CP2). Never modified. |
-| Kit | commit **K** on `release/finder-2lpt-v1` (parent = `891db99`, changes `launchkit/` only) **plus** the install checksum (`sha256` of `INSTALL_MANIFEST.sha256`) |
+| Kit | commit **K** on `release/finder-2lpt-v1` (descends from `891db99`; its diff against `891db99` touches `launchkit/` only) **plus** the install checksum (`sha256` of `INSTALL_MANIFEST.sha256`) |
 | Qualified kit | `finder/2lpt-v1-kit.1 → K`, created only after Gate A PASS, only if the CP3 authorization names it |
 | Any change | new commit → new install folder. Pure `*.md` / control-board text changes need no new Gate A; any script, config, pin, manifest-logic, runtime, library or wrapper change needs a new Gate A (PI ruling D4, CP2). Tags never move. Installed kits are never edited. |
 | Not production states | `desi_y3` HEAD, `origin/nersc_production` HEAD, any HBI/CDDF branch. `d5df0ee` is cited only as the commit that introduced wrapper blob `ab621f3b`. |
