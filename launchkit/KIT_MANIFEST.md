@@ -26,6 +26,7 @@ Pinned values live in `pins.env` (machine-readable); this file explains them.
   `INSTALL_MANIFEST.sha256` (sha256 of every installed file); the install checksum is the sha256 of
   that manifest. `kit_identity` re-verifies the manifest and refuses writable files on every use.
 - **After Gate A PASS:** `finder/2lpt-v1-kit.1 → K`, plus the CFS link `launchkits/finder-2lpt-v1-kit.1 → kit-<sha12>`.
+  kit.2 (CP5 recovery): `finder/2lpt-v1-kit.2 → K3` after its own Gate A and `tests/test_absentee_gate.sh` PASS.
 - Every change produces a new K and a new install folder. Pure `*.md` / control-board text
   changes need no new Gate A. Any script, config, pin, manifest-logic, runtime, library or wrapper
   change needs requalification (a new Gate A). PI ruling D4, CP2, 2026-12-03.
@@ -43,6 +44,9 @@ Pinned values live in `pins.env` (machine-readable); this file explains them.
 | `outputs/logs/runtime_env_<job>_<host>.txt` | `runtime_env.sh` in every job | host, job, kit identity, stack versions, LD/PYTHONPATH, `ldd _voigt.so`, mapped libcerf, Voigt owner |
 | `outputs/BASELINE.env` | frozen launcher | resolved settings as the launcher saw them |
 | `FINDER_STATE_AUDIT.txt`, `DOWNSTREAM.env`, resume summaries | downstream | Slurm-state gate, completeness, Voigt/log audit, catalog hash |
+| `ABSENTEE_GATE.txt` | downstream (kit.2) | one line per position without an h5: pixel, fibermap targets, quasars in the finder's selection; verdict (no count limit) |
+| `failed_downstream_<job>/` (`ATTEMPT.env`, `ATTEMPT.sha256`, the failed attempt's generic-name records) | `recover_downstream.sh --submit` | the failed downstream attempt, preserved read-only; its job-named logs stay in place and are hashed here |
+| `RECOVERY.env`, `RECOVERY_OUTPUTS_BEFORE.txt` | `recover_downstream.sh --submit` | D3-amendment checks, recovery kit identity, failed and new downstream job IDs, size+mtime list of the finder outputs before the rerun |
 | `gate_a/GATE_A_REPORT.{json,md}` | `gate_a_compare.py` | Gate-A verdict and every check |
 | `DELIVERY.env` | `deliver.sh` | destination, file count, bytes, sha256 of the delivered `SHA256SUMS` |
 

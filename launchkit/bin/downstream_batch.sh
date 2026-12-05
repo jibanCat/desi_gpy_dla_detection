@@ -6,7 +6,9 @@
 #   - MOCKDIR, TRUTH_CAT, BAL_CAT come from $RUN/provenance/RESOLVED_PATHS.txt (no hardcoded names);
 #   - the run root must pass the kit write guard (S1);
 #   - the software stack is the kit runtime (pinned main-2.3.1, kit libcerf), not plain `main`;
-#   - no CFS delivery here: SHARE must be unset; the durable copy is bin/deliver.sh (xfer QOS).
+#   - no CFS delivery here: SHARE must be unset; the durable copy is bin/deliver.sh (xfer QOS);
+#   - kit.2: positions without an h5 pass only if their pixel has zero quasars in the finder's
+#     selection (bin/absentee_gate.py; PI ruling 3(a), 2026-12-05), not by a fixed count.
 # Every science step and gate below is otherwise unchanged.
 #
 # WHY BATCH: production-scale downstream work is NOT login-node work. add_dla_flags.py
@@ -53,9 +55,9 @@ _staged () { sed -n "s/^$1=//p" "$RUN/provenance/STAGED.env"; }
 _rpath ()  { sed -n "s/^$1=//p" "$RUN/provenance/RESOLVED_PATHS.txt"; }
 EXPECT_POSITIONS="$(_staged EXPECT_POSITIONS)"
 EXPECT_JOBS="$(_staged EXPECT_JOBS)"
-MOCKDIR="$(_rpath MOCKDIR)"; TRUTH_CAT="$(_rpath TRUTH_CAT)"; BAL_CAT="$(_rpath BAL_CAT)"
+MOCKDIR="$(_rpath MOCKDIR)"; TRUTH_CAT="$(_rpath TRUTH_CAT)"; BAL_CAT="$(_rpath BAL_CAT)"; QSOCAT="$(_rpath QSOCAT)"
 [[ "$EXPECT_POSITIONS" =~ ^[0-9]+$ ]] && [[ "$EXPECT_JOBS" =~ ^[0-9]+$ ]] || { echo "[downstream] FATAL: STAGED.env lacks EXPECT_POSITIONS/EXPECT_JOBS" >&2; exit 1; }
-[ -d "$MOCKDIR" ] && [ -r "$TRUTH_CAT" ] && [ -r "$BAL_CAT" ] || { echo "[downstream] FATAL: inputs from RESOLVED_PATHS.txt not readable" >&2; exit 1; }
+[ -d "$MOCKDIR" ] && [ -r "$TRUTH_CAT" ] && [ -r "$BAL_CAT" ] && [ -r "$QSOCAT" ] || { echo "[downstream] FATAL: inputs from RESOLVED_PATHS.txt not readable" >&2; exit 1; }
 [ -z "${SHARE:-}" ] || { echo "[downstream] FATAL: SHARE is set; CFS delivery is bin/deliver.sh, not this job" >&2; exit 1; }
 
 CODE="$RUN/code"
@@ -141,15 +143,16 @@ python slurm/nersc/production/resume_positions.py \
     > "$PROV/not_done_positions.txt" 2> "$PROV/resume_summary.txt" || die "resume_positions.py failed"
 cat "$PROV/resume_summary.txt"
 N_NOT_DONE=$(wc -l < "$PROV/not_done_positions.txt")
-if [ "$N_NOT_DONE" -gt 1 ]; then
-    echo "[downstream] not-done positions:"; head -20 "$PROV/not_done_positions.txt"
-    die "$N_NOT_DONE positions have no processed h5 (>1). Investigate before packaging."
-fi
-if [ "$N_NOT_DONE" -eq 1 ]; then
-    echo "[downstream]   NOTE: 1 position lacks an h5 ($(cat "$PROV/not_done_positions.txt"))."
-    echo "[downstream]   Historical runs recorded 1149/1150; the absentee was an edge pixel with"
-    echo "[downstream]   no z-selected QSO. This MUST be explained in the run notes."
-fi
+# kit.2 (PI ruling 3(a), 2026-12-05): no fixed limit. Every position without an h5 is allowed only
+# if its pixel has zero quasars in the finder's own selection (bin/absentee_gate.py); any other
+# absent position stops the job.
+python "$KIT_ROOT/bin/absentee_gate.py" --code "$CODE" --mockdir "$MOCKDIR" --qsocat "$QSOCAT" \
+    --not-done "$PROV/not_done_positions.txt" > "$PROV/ABSENTEE_GATE.txt" \
+    || { cat "$PROV/ABSENTEE_GATE.txt"; die "absentee gate FAILED: a position without an h5 has quasars in the finder's selection (or the check could not run). Investigate before packaging."; }
+cat "$PROV/ABSENTEE_GATE.txt"
+N_ABSENT_EXPLAINED=$(grep -c '^ABSENTEE .*-> explained$' "$PROV/ABSENTEE_GATE.txt" || true)
+[ "$N_ABSENT_EXPLAINED" -eq "$N_NOT_DONE" ] || die "absentee gate accounted for $N_ABSENT_EXPLAINED of $N_NOT_DONE absent positions"
+echo "[downstream]   $N_NOT_DONE position(s) without an h5, all with zero quasars in the finder's selection"
 grep -q "present-but-bad=0" "$PROV/resume_summary.txt" || die "resume_positions reported present-but-bad h5 files"
 
 # ---- 2. catalogue-position completeness gate (authoritative) --------------------
@@ -313,6 +316,9 @@ echo "[downstream] 14/15 record downstream provenance"
   echo "RELEASE=$RELEASE"
   echo "EXPECT_POSITIONS=$EXPECT_POSITIONS"
   echo "N_NOT_DONE_POSITIONS=$N_NOT_DONE"
+  echo "ABSENTEE_GATE=$(grep -o '^ABSENTEE_GATE [A-Z]*' "$PROV/ABSENTEE_GATE.txt" | awk '{print $2}') (explained=$N_ABSENT_EXPLAINED; rule: zero quasars in the finder selection, no count limit)"
+  echo "DOWNSTREAM_KIT_ROOT=$KIT_ROOT"
+  echo "DOWNSTREAM_KIT_COMMIT=${KIT_COMMIT:-unknown}"
   echo "N_PROCESSED_H5=$N_H5"
   echo "N_NANWARN_LOGS=$N_NANWARN"
   echo "COMPILED_VOIGT=CONFIRMED"

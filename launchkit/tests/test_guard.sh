@@ -59,11 +59,16 @@ t refuse deliver "$PS/finder-2lpt-v1_x"
 # install: launchkits/kit-<sha12> only
 t ok     install "$F/launchkits/kit-0123456789ab"
 t refuse install "$F/launchkits/kit-0123"
-t refuse install "$F/launchkits/finder-2lpt-v1-kit.1"
+# a qualified-kit link name is never an install target: refused by the pattern while it does not exist
+# (kit.2 note: kit_canon resolves an EXISTING link to its kit-<sha12> folder, which kit_guard_fresh refuses below)
+t refuse install "$F/launchkits/finder-2lpt-v1-kit.9"
 t refuse install "$F/production/x"
 # fresh
 if kit_guard_fresh "$F/references" 2>/dev/null; then fail=$((fail+1)); echo "  FAIL: fresh accepted an existing path"; else pass=$((pass+1)); fi
 if kit_guard_fresh "$PS/finder-2lpt-v1_does_not_exist_qa" 2>/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "  FAIL: fresh refused a new path"; fi
+if [ -L "$F/launchkits/finder-2lpt-v1-kit.1" ]; then
+    if kit_guard_fresh "$F/launchkits/finder-2lpt-v1-kit.1" 2>/dev/null; then fail=$((fail+1)); echo "  FAIL: fresh accepted the existing kit.1 link"; else pass=$((pass+1)); fi
+fi
 
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -46,6 +46,7 @@ T4 and T7 are read by the coordinator from the trial outputs, the input catalogs
 ## Full-run acceptance (separate)
 
 All `EXPECT_JOBS` finder jobs `COMPLETED 0:0`; downstream passes all its gates (completeness of
-N positions with at most one explained absentee, Voigt/log audit, FITS contract, `CODECMT`);
+N positions, where every position without an h5 must have zero quasars in the finder's own
+2.0 < z < 4.25 selection — no count limit, `bin/absentee_gate.py`, kit.2 / PI ruling 3(a); Voigt/log audit, FITS contract, `CODECMT`);
 one runtime record per finder job passes the A11 conditions; measured node-hours (`sacct`) are
 recorded; `deliver.sh` copies and verifies; the board is updated. Then STOP for the PI (CP5).

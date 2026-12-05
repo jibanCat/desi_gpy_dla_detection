@@ -51,6 +51,8 @@ Voigt, no home-directory dependency)?
 
 ## Outcomes
 
+- kit.2 (CP5 recovery, 2026-12-05): the same Gate A requalifies `finder/2lpt-v1-kit.2`; its PASS
+  actions are the same with `kit.2` in place of `kit.1`, plus `tests/test_absentee_gate.sh` PASS.
 - **PASS:** only the actions the CP3 authorization names: annotated tag `finder/2lpt-v1-kit.1 → K`,
   push of that one tag, CFS link `launchkits/finder-2lpt-v1-kit.1 → kit-<sha12>`, validation record,
   board update. Then STOP for CP4.

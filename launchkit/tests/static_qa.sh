@@ -76,7 +76,19 @@ chk "advisory: home LD path stripped, kit libcerf mapped, compiled Voigt, no hom
 echo "== 8. Gate-A comparator self-test (reference vs itself; data checks only)"
 chk "gate_a_compare.py --self-test" desi_py -I "$KIT/bin/gate_a_compare.py" --self-test --kit-root "$KIT" --out -
 
-echo "== 9. nothing written"
+echo "== 9. kit.2: absentee gate and downstream-only recovery (read-only)"
+chk "absentee gate: explicit empty-pixel acceptance/rejection (tests/test_absentee_gate.sh)" bash "$KIT/tests/test_absentee_gate.sh"
+chk "downstream: no fixed missing-position limit; absentee gate wired in" \
+    bash -c "! grep -qE 'N_NOT_DONE\" -(gt|ge|lt|le|eq)' '$KIT/bin/downstream_batch.sh' && grep -q 'bin/absentee_gate.py' '$KIT/bin/downstream_batch.sh'"
+RD=(bash "$KIT/bin/recover_downstream.sh")
+refuses "recovery: a Gate-A run root is refused" "${RD[@]}" --run "/pscratch/sd/j/jibancat/${RUN_PREFIX}gateA_v2.8.5_mock-1_20261203"
+refuses "recovery: a trial run root is refused" "${RD[@]}" --run "/pscratch/sd/j/jibancat/${RUN_PREFIX}v3.0.6_mock-0_matterhorn-124_20261204_trial"
+refuses "recovery: a missing run root is refused" "${RD[@]}" --run "/pscratch/sd/j/jibancat/${RUN_PREFIX}v3.0.6_mock-9_matterhorn-124_$DATE"
+refuses "recovery: a protected historical root is refused" "${RD[@]}" --run /pscratch/sd/j/jibancat/nersc_prod_2lpt200_v1_20260908
+refuses "recovery: a run whose downstream COMPLETED 0:0 is refused (CP4 mock-0)" "${RD[@]}" --run "/pscratch/sd/j/jibancat/${RUN_PREFIX}v3.0.6_mock-0_matterhorn-124_20261204"
+refuses "recovery: --submit from a draft kit is refused" "${RD[@]}" --run "/pscratch/sd/j/jibancat/${RUN_PREFIX}v3.0.6_mock-1_matterhorn-124_20261205" --submit --authorized-node-hours 1
+
+echo "== 10. nothing written"
 chk "no ${RUN_PREFIX}* root appeared on PSCRATCH (before $PS_BEFORE, after $(ps_runs))" test "$(ps_runs)" = "$PS_BEFORE"
 
 echo "static QA: $pass passed, $fail failed"

@@ -15,7 +15,7 @@ passes: *"collaborator portability not yet demonstrated"*.
 |---|---|
 | Science | `891db99` = tag `finder/2lpt-v1` (created at CP2). Never modified. |
 | Kit | commit **K** on `release/finder-2lpt-v1` (descends from `891db99`; its diff against `891db99` touches `launchkit/` only) **plus** the install checksum (`sha256` of `INSTALL_MANIFEST.sha256`) |
-| Qualified kit | `finder/2lpt-v1-kit.1 → K`, created only after Gate A PASS, only if the CP3 authorization names it |
+| Qualified kit | `finder/2lpt-v1-kit.1 → K`, created only after Gate A PASS, only if the CP3 authorization names it. `finder/2lpt-v1-kit.2 → K3` (CP5 recovery, 2026-12-05): kit.1 plus the absentee gate and the downstream-only recovery path; requalified by a new Gate A and `tests/test_absentee_gate.sh` |
 | Any change | new commit → new install folder. Pure `*.md` / control-board text changes need no new Gate A; any script, config, pin, manifest-logic, runtime, library or wrapper change needs a new Gate A (PI ruling D4, CP2). Tags never move. Installed kits are never edited. |
 | Not production states | `desi_y3` HEAD, `origin/nersc_production` HEAD, any HBI/CDDF branch. `d5df0ee` is cited only as the commit that introduced wrapper blob `ab621f3b`. |
 
@@ -30,12 +30,14 @@ passes: *"collaborator portability not yet demonstrated"*.
 | Settings gate | `bin/resolved_settings.sh` | resolved science knobs must equal `2lpt1_nersc_v1.env` in a clean **and** the submitter's environment |
 | Stage / submit | `bin/stage_and_launch.sh` | dry-run by default; stage/submit only from an installed kit; submit only under a PI-authorized node-hour figure |
 | Downstream | `bin/downstream_batch.sh` | the mirror's pipeline with per-mock job/position counts, kit runtime, no CFS delivery |
+| Absentee gate (kit.2) | `bin/absentee_gate.py` | a position without an h5 passes only if its pixel has zero quasars in the finder's own selection (2.0 < z < 4.25 and TARGETID in the pixel's fibermap); no count limit (PI ruling 3(a)) |
+| Downstream-only recovery (kit.2) | `bin/recover_downstream.sh` | D3 amendment: rerun the downstream alone only if every finder job completed 0:0, outputs and provenance verify, and the failed attempt is preserved unchanged; dry-run by default; one per run |
 | Durable copy | `bin/deliver.sh` | xfer-QOS copy to the campaign CFS area; source hashes verified at destination; read-only; atomic |
 | Gate A | `bin/gate_a_compare.py`, `config/gate_a_v285_mock1.env`, `docs/GATE_A_SPEC.md` | bitwise comparison with the preserved historical reference |
 | Trial | `docs/TRIAL_SPEC.md` | acceptance conditions for the Matterhorn trial, separate from the full run |
 | Install | `bin/install_kit.sh` | CP2 only |
 | Control board | `control/CONTROL_BOARD.md` | initial source; the live board is `$CAMPAIGN_CFS_ROOT/control/CONTROL_BOARD.md` from CP2 on |
-| QA | `tests/static_qa.sh`, `tests/test_guard.sh` | read-only static checks |
+| QA | `tests/static_qa.sh`, `tests/test_guard.sh`, `tests/test_absentee_gate.sh` | read-only static checks; explicit empty-pixel acceptance/rejection test (kit.2) |
 
 ## Where things are written
 
@@ -68,6 +70,10 @@ bash $KIT/bin/stage_and_launch.sh $COMMON --trial 174:176 --submit --authorized-
 bash $KIT/bin/stage_and_launch.sh $COMMON --submit --authorized-node-hours 85
 sbatch -A desi -q xfer -t 12:00:00 --chdir=<run root> --export=ALL,KIT_ROOT=$KIT \
        $KIT/bin/deliver.sh --kind production --run <run root>                    # after QA
+
+# kit.2: downstream-only recovery of a run whose finder jobs all completed 0:0 (D3 amendment)
+bash $KIT/bin/recover_downstream.sh --run <run root>                                    # dry-run first
+bash $KIT/bin/recover_downstream.sh --run <run root> --submit --authorized-node-hours 1
 ```
 
 `--authorized-node-hours` is the figure in the PI's written authorization: a cap, not an expected
